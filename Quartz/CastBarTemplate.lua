@@ -53,8 +53,10 @@ local TimeFmt = Quartz3.Util.TimeFormat
 
 local playerName = UnitName("player")
 
--- 5.4.8 in this client inserts an extra spell-name argument and may return
--- start/end at different positions. Extract by type instead of fixed slots.
+-- This client's MoP-style UnitCastingInfo returns name, nameSubtext
+-- (rank/level), text (bar label), texture, ...; newer layouts return name,
+-- text, texture, ... . Pick the bar label, not the subtitle, and fall back to
+-- the name only when no usable label is present.
 local function GetCastInfo(unit, channel)
 	local info = channel and { UnitChannelInfo(unit) } or { UnitCastingInfo(unit) }
 	if not info[1] then
@@ -62,8 +64,14 @@ local function GetCastInfo(unit, channel)
 	end
 
 	local name = info[1]
-	local displayName = info[2]
-	if type(displayName) ~= "string" or displayName == "" then
+	local third = info[3]
+	local displayName
+	if type(third) == "string" and not third:find("^[Ii]nterface\\") then
+		displayName = third ~= "" and third or name
+	elseif type(info[2]) == "string" and info[2] ~= "" and not info[2]:find("^[Ii]nterface\\") then
+		displayName = info[2]
+	end
+	if not displayName then
 		displayName = name
 	end
 
